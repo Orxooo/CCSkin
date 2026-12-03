@@ -65,30 +65,46 @@ func checked(_ executable: String, _ args: [String], log: URL? = nil) throws -> 
     try require(result.status == 0, "\(URL(fileURLWithPath: executable).lastPathComponent) failed (\(result.status)): \(String(data: result.error.suffix(1500), encoding: .utf8) ?? "see log")")
     return result
 }
+func canonicalPath(_ url: URL) throws -> String {
+    guard let resolved = realpath(url.path, nil) else { throw EngineError("Cannot resolve path: \(url.path)") }
+    defer { free(resolved) }
+    return String(cString: resolved)
+}
+// Enumerate the canonical root: /tmp and /private/tmp spellings then yield the same relative names.
+func bundleRoot(_ root: URL) throws -> (url: URL, prefix: String) {
+    let path = try canonicalPath(root)
+    return (URL(fileURLWithPath: path, isDirectory: true), path + "/")
+}
+func relativePath(_ item: URL, under prefix: String) throws -> String {
+    try require(item.path.hasPrefix(prefix), "Unexpected bundle path: \(item.path)")
+    return String(item.path.dropFirst(prefix.count))
+}
+func linkStaysInside(_ item: URL, _ prefix: String) -> Bool {
+    (try? canonicalPath(item))?.hasPrefix(prefix) == true
+}
 // Tree identity includes regular file contents, mode bits and internal symlink targets.
 // Framework symlinks are permitted only when their resolved destination stays in the bundle.
 func treeDigest(_ root: URL) throws -> String {
     try noSymlink(root)
-    let fm = FileManager.default
+    let fm = FileManager.default, base = try bundleRoot(root)
     var enumerationError: Error?
-    guard let iterator = fm.enumerator(at: root, includingPropertiesForKeys: nil, options: [], errorHandler: { _, error in enumerationError = error; return false }) else { throw EngineError("Cannot enumerate bundle") }
+    guard let iterator = fm.enumerator(at: base.url, includingPropertiesForKeys: nil, options: [], errorHandler: { _, error in enumerationError = error; return false }) else { throw EngineError("Cannot enumerate bundle") }
     var records = [String]()
     while let item = iterator.nextObject() as? URL {
-        let relative = String(item.path.dropFirst(root.path.count + 1))
+        let relative = try relativePath(item, under: base.prefix)
         let a = try fm.attributesOfItem(atPath: item.path)
         let kind = a[.type] as? FileAttributeType
         let mode = (a[.posixPermissions] as? NSNumber)?.intValue ?? 0
         if kind == .typeSymbolicLink {
             let target = try fm.destinationOfSymbolicLink(atPath: item.path)
-            let resolved = item.resolvingSymlinksInPath().standardizedFileURL.path
-            try require(resolved.hasPrefix(root.path + "/") && exists(URL(fileURLWithPath: resolved)), "Unsafe bundle link: \(relative)")
+            try require(linkStaysInside(item, base.prefix), "Unsafe bundle link: \(relative)")
             records.append("L \(mode) \(relative) \(target)"); iterator.skipDescendants()
         } else if kind == .typeDirectory { records.append("D \(mode) \(relative)") }
         else if kind == .typeRegular { records.append("F \(mode) \(relative) \(digest(try Data(contentsOf: item, options: .mappedIfSafe)))") }
         else { throw EngineError("Unsupported bundle file: \(relative)") }
     }
     if let enumerationError { throw enumerationError }
-    let rootMode = (try fm.attributesOfItem(atPath: root.path)[.posixPermissions] as? NSNumber)?.intValue ?? 0
+    let rootMode = (try fm.attributesOfItem(atPath: base.url.path)[.posixPermissions] as? NSNumber)?.intValue ?? 0
     return digest(try jsonData(["rootMode":rootMode,"entries":records.sorted()]))
 }
 func copyBundle(_ source: URL, _ destination: URL, log: URL? = nil) throws {

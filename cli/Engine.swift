@@ -219,10 +219,15 @@ final class FontEngine {
         }
         note("Previous changes preserved. Settings and themes imported; apply settings to transition using the verified pristine backup")
     }
+    // ps reports whichever spelling launched a process, such as /tmp or /private/tmp.
+    private var processPrefixes: Set<String> {
+        [target.url.path + "/", ((try? canonicalPath(target.url)) ?? target.url.path) + "/"]
+    }
     private func notRunning() throws {
         let result = try checked("/bin/ps",["-axo","comm="])
-        let paths = String(decoding:result.output,as:UTF8.self).split(separator:"\n")
-        try require(!paths.contains(where:{$0.trimmingCharacters(in:.whitespaces).hasPrefix(target.url.path + "/")}),"Close the selected Claude application before applying or restoring")
+        let paths = String(decoding:result.output,as:UTF8.self).split(separator:"\n").map { $0.trimmingCharacters(in:.whitespaces) }
+        let prefixes = processPrefixes
+        try require(!paths.contains(where:{ path in prefixes.contains(where:{ path.hasPrefix($0) }) }),"Close the selected Claude application before applying or restoring")
     }
     private func signed(_ app:URL, changedFramework:Bool = false) throws {
         let ent = try run("/usr/bin/codesign",["-d","--entitlements",":-",app.path])
@@ -305,8 +310,9 @@ final class FontEngine {
             count = descendants.count
             for (pid,ppid,_) in rows where descendants.contains(ppid) { descendants.insert(pid) }
         }
+        let prefixes = processPrefixes
         return Set(rows.compactMap { pid,_,path in
-            pid != parent && descendants.contains(pid) && path.hasPrefix(target.url.path + "/") && path.hasSuffix(" (Renderer)") ? pid : nil
+            pid != parent && descendants.contains(pid) && prefixes.contains(where:{ path.hasPrefix($0) }) && path.hasSuffix(" (Renderer)") ? pid : nil
         })
     }
     func recover() throws {

@@ -238,9 +238,11 @@ live:{componentName:"ShellTerminalChunk",fontFamily:y,fontSize:size()}}}
     if not journals: raise AssertionError('fixture operation did not reach transaction journal')
     process.kill();process.communicate()
     # The smoke child is our fixture binary; allow its finite lifetime to finish before recovery.
+    # ps may show the /tmp or /private/tmp spelling of the same fixture.
+    spellings={str(app)+'/Contents/',str(app).removeprefix('/private')+'/Contents/'}
     for _ in range(2200):
         result=subprocess.run(['/bin/ps','-axo','comm='],text=True,capture_output=True)
-        if str(app)+'/Contents/' not in result.stdout: break
+        if not any(spelling in result.stdout for spelling in spellings): break
         time.sleep(.01)
     run('uninstall','-y');check('interrupted transaction restores exact original',snapshot(app)==original)
     def signed_archive(contents, extras=None):

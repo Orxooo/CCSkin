@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-CACHE = Path.home() / 'Library/Caches/claudefont/engine-tests'
+CACHE = Path(os.environ.get('CLAUDEFONT_TEST_CACHE', str(Path.home() / 'Library/Caches/claudefont/engine-tests')))
 CACHE.mkdir(parents=True, exist_ok=True)
 BINARY = Path(os.environ.get('CLAUDEFONT_TEST_BIN', str(CACHE / 'claudefont')))
 

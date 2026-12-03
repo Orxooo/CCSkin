@@ -68,14 +68,14 @@ enum PreviousValidation {
         let content: String
     }
     private static func inventory(_ root:URL,validatedFiles:Set<String>) throws -> [String:BundleEntry] {
-        let fm = FileManager.default
+        let fm = FileManager.default, base = try bundleRoot(root)
         var failure:Error?
-        guard let iterator = fm.enumerator(at:root,includingPropertiesForKeys:nil,options:[],errorHandler:{ _, error in failure = error; return false }) else {
+        guard let iterator = fm.enumerator(at:base.url,includingPropertiesForKeys:nil,options:[],errorHandler:{ _, error in failure = error; return false }) else {
             throw EngineError("Cannot inspect application bundle")
         }
         var result:[String:BundleEntry] = [:]
         while let item = iterator.nextObject() as? URL {
-            let name = String(item.path.dropFirst(root.path.count + 1))
+            let name = try relativePath(item,under:base.prefix)
             let attributes = try fm.attributesOfItem(atPath:item.path)
             let mode = (attributes[.posixPermissions] as? NSNumber)?.intValue ?? 0
             guard let type = attributes[.type] as? FileAttributeType else { throw EngineError("Unknown application file type") }
@@ -88,8 +88,7 @@ enum PreviousValidation {
                 content = digest(try Data(contentsOf:item,options:.mappedIfSafe))
             } else if type == .typeDirectory { content = "directory" }
             else if type == .typeSymbolicLink {
-                let resolved = item.resolvingSymlinksInPath().standardizedFileURL.path
-                try require(resolved.hasPrefix(root.path + "/") && exists(URL(fileURLWithPath:resolved)),"Unsafe application link: \(name)")
+                try require(linkStaysInside(item,base.prefix),"Unsafe application link: \(name)")
                 content = try fm.destinationOfSymbolicLink(atPath:item.path)
                 iterator.skipDescendants()
             } else { throw EngineError("Unsupported application file: \(name)") }
