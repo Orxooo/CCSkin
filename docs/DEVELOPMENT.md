@@ -64,6 +64,10 @@ python3 tests/engine/check.py
 
 `ccskin-integrity-check /Applications/Claude.app` 可额外只读核验本机目标的摘要。
 
+## 持续集成
+
+推送到 `main` 或提交 Pull request 时，GitHub Actions 会在 `macos-26` 上以临时签名构建客户端，并运行引擎、启动、框架摘要、主题、样式生成与 Mods 检查。`tests/engine/check.py` 和 `startup.py` 默认把测试夹具放在 `~/Library/Caches/claudefont/engine-tests`，可用 `CLAUDEFONT_TEST_CACHE` 指定其他目录。版本号与构建号只在 `shared/Version.swift` 中修改。
+
 ## English
 
 Development requires Apple Silicon, macOS 26+, Xcode 26+ with its macOS SDK and configured command-line tools. GUI builds need a valid Apple Development or Developer ID Application identity in Keychain.
@@ -75,3 +79,5 @@ The bundled CLI supports status/diagnostics, apply/restore, backup management an
 `CLAUDEFONT_CONFIG` overrides the settings file; `CLAUDEFONT_DATA_DIR` overrides backups/logs. Test requirements and scope are in [VERIFICATION.md](VERIFICATION.md).
 
 Terminal resources can reside in `ion-dist` or `ion-dist.asar`. For Electron builds with an enabled native integrity digest, updates retain integrity validation and synchronize both archive hashes, the plist and the embedded digest. These targets require a local Apple signing certificate (selected automatically when unique, or via `CLAUDEFONT_TARGET_SIGN_IDENTITY`). The framework, its runtime dependencies and Claude Helpers are signed consistently, preserving Helper entitlements and library validation. Restore recovers the complete original bundle and vendor signatures.
+
+Pushes to `main` and pull requests run GitHub Actions on `macos-26`: an ad-hoc signed client build plus the engine, startup, framework integrity, theme, style generation and Mods checks. `CLAUDEFONT_TEST_CACHE` relocates the fixtures used by `check.py` and `startup.py`. Change the version and build number only in `shared/Version.swift`.

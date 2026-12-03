@@ -5,11 +5,11 @@
 
 <p align="center">调整 Claude 的字体与配色，管理 Claude Code 的 Mods。</p>
 <p align="center">
-  <a href="https://github.com/Orxooo/CCSkin/releases/download/v1.2.0/CCSkin-1.2.0-macOS-arm64.zip"><b>下载 macOS 版</b></a>　·　
+  <a href="https://github.com/Orxooo/CCSkin/releases/download/v1.2.1/CCSkin-1.2.1-macOS-arm64.zip"><b>下载 macOS 版</b></a>　·　
   <a href="README.en.md">English</a>　·　
   <a href="CHANGELOG.md">更新记录</a>
 </p>
-<p align="center"><sub>macOS 26+ · Apple Silicon · 1.2.0</sub></p>
+<p align="center"><sub>macOS 26+ · Apple Silicon · 1.2.1</sub></p>
 
 <img src="docs/assets/fonts.png" alt="CC#Skin 字体与阅读排版设置" width="100%">
 
@@ -35,7 +35,7 @@
 
 ## 使用
 
-**外观**：修改前自动备份；撤销时退出 Claude，在「更多操作」选择「还原应用」。Claude 更新后需重新检查兼容性。
+**外观**：修改前自动备份；撤销时退出 Claude，在「更多操作」选择「还原应用」。应用设置会重新签名 Claude，它自带的自动更新可能因此失效；更新 Claude 前先还原，更新后重新检查兼容性再应用。
 
 **Mods**：需要 Claude Code CLI 2.1.287+。选好操作后统一应用，再在 Code 会话运行 `/reload-plugins` 或重开会话。第三方 Mods 会在本机执行代码，安装前请查看源码。[来源与排行说明](docs/MODS.md)
 

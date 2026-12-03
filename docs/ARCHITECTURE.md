@@ -9,12 +9,15 @@ macOS system tools. The project distributes neither Claude code nor font files.
 
 | Location | Responsibility |
 | --- | --- |
-| `gui/WorkspaceView.swift` | Seven-page workspace, controls and sample previews |
+| `gui/WorkspaceView.swift` | Workspace shell: navigation, toolbar, apply bar, alerts and sheets |
+| `gui/WorkspaceOverview.swift` … `gui/WorkspaceLogs.swift`, `gui/WorkspaceAbout.swift` | One file per workspace page and the About window |
+| `gui/WorkspaceComponents.swift` | Shared controls, design tokens and page presentation helpers |
 | `gui/ModsCore.swift`, `gui/ModsStore.swift`, `gui/ModsView.swift` | Official Claude Code plugin CLI, catalog and native Mods entry |
 | `gui/Model.swift` | Selected target, configuration and CLI execution |
-| `gui/Localization.swift` | Chinese and English interface text |
+| `gui/Localization.swift` | Shared Chinese/English strings (`t`) and the inline `l(zh, en)` helper |
 | `gui/Themes.swift` | Portable themes and compatibility presentation |
 | `gui/Updates.swift` | GitHub release checks and download links |
+| `shared/Version.swift` | Release version and build; `gui/build.sh` copies them into `Info.plist` |
 | `shared/Appearance.swift` | Portable settings schema and validation |
 | `shared/StyleCSS.swift` | CoreText face resolution, CSS and renderer payload |
 | `cli/Archive.swift` | ASAR parsing, packing and integrity checks |

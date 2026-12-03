@@ -2,6 +2,15 @@
 
 [简体中文](CHANGELOG.md) · [Latest release](https://github.com/Orxooo/CCSkin/releases/latest)
 
+## [1.2.1](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.1) · 2026-12-03
+
+- The injected script handles only newly added nodes instead of rescanning the page and toggling its stylesheet on every change. On a synthetic page with about 39,000 elements, the extra cost per streamed update fell from about 11.9 ms to 0.16 ms. Targets with an earlier script show pending changes; apply again to update them.
+- Prefix the injected script with a semicolon so it remains a separate statement after any preload ending.
+- Fix guaranteed apply failures when Claude or the data directory is under `/tmp` or `/var`; process checks recognize both path spellings.
+- Read signing entitlements with `codesign --xml` instead of the deprecated `:-` form.
+- The docs and the apply confirmation explain that re-signing can stop Claude's built-in updates; restore before updating Claude.
+- Keep the version in `shared/Version.swift`, split the workspace UI into per-page files, use one `l()` helper for inline bilingual copy, add GitHub Actions checks and remove an unused legacy icon.
+
 ## [1.2.0](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.0) · 2026-10-31
 
 - Support terminal fonts and scaling in Claude 4.4212.0's `ion-dist.asar` resources.

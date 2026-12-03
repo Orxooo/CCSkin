@@ -5,11 +5,11 @@
 
 <p align="center">Customize Claude's fonts and colors. Manage Claude Code Mods.</p>
 <p align="center">
-  <a href="https://github.com/Orxooo/CCSkin/releases/download/v1.2.0/CCSkin-1.2.0-macOS-arm64.zip"><b>Download for macOS</b></a>　·　
+  <a href="https://github.com/Orxooo/CCSkin/releases/download/v1.2.1/CCSkin-1.2.1-macOS-arm64.zip"><b>Download for macOS</b></a>　·　
   <a href="README.md">简体中文</a>　·　
   <a href="CHANGELOG.en.md">Changelog</a>
 </p>
-<p align="center"><sub>macOS 26+ · Apple Silicon · 1.2.0</sub></p>
+<p align="center"><sub>macOS 26+ · Apple Silicon · 1.2.1</sub></p>
 
 <img src="docs/assets/fonts.png" alt="CC#Skin font and reading-layout settings" width="100%">
 
@@ -35,7 +35,7 @@ The app is signed but not Apple-notarized. See the [user guide](docs/USAGE.md#in
 
 ## Use
 
-**Appearance**: The app backs up Claude before changing it. To undo, quit Claude and choose Restore app in More actions. Recheck compatibility after Claude updates.
+**Appearance**: The app backs up Claude before changing it. To undo, quit Claude and choose Restore app in More actions. Applying re-signs Claude, which can stop its built-in updates; restore before updating Claude, then recheck compatibility and apply again.
 
 **Mods**: Requires Claude Code CLI 2.1.287+. Queue operations, apply them, then run `/reload-plugins` or reopen the Code session. Community Mods run local code; inspect their source before installing. [Sources and ranking](docs/MODS.md)
 

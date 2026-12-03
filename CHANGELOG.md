@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.en.md) · [下载最新版](https://github.com/Orxooo/CCSkin/releases/latest)
 
+## [1.2.1](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.1) · 2026-12-03
+
+- 注入脚本只处理新增节点，不再在每次页面变化时重新扫描整页、反复停用样式表。合成页面约 3.9 万个元素时，流式输出每次更新的额外耗时从约 11.9 ms 降到约 0.16 ms。已应用旧版脚本的目标会显示为待应用，重新应用后生效。
+- 注入脚本前加分号，原 preload 末尾缺少分号时也能保持独立语句。
+- 修复 Claude 或数据目录位于 `/tmp`、`/var` 时应用必定失败的问题；进程检测同时识别两种路径写法。
+- 读取签名权限改用 `codesign --xml`，替换已被标记弃用的 `:-` 写法。
+- 文档和应用确认框说明：重新签名后 Claude 自带的自动更新可能失效，更新 Claude 前请先还原。
+- 版本号集中到 `shared/Version.swift`；工作区界面按页面拆分文件，中英文内联文案统一使用 `l()`；新增 GitHub Actions 检查，移除未使用的旧图标。
+
 ## [1.2.0](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.0) · 2026-10-31
 
 - 适配 Claude 4.4212.0 的 `ion-dist.asar` 终端资源，恢复终端字体与字号修改。
