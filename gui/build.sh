@@ -24,6 +24,9 @@ if [ -z "$identity" ]; then
   identity=$identities
 fi
 [ -n "$identity" ] || { echo "An Apple signing identity is required" >&2; exit 2; }
+version=$(/usr/bin/sed -n 's/^[[:space:]]*static let version = "\([^"]*\)"$/\1/p' "$repo/shared/Version.swift")
+build=$(/usr/bin/sed -n 's/^[[:space:]]*static let build = "\([^"]*\)"$/\1/p' "$repo/shared/Version.swift")
+[ -n "$version" ] && [ -n "$build" ] || { echo "Cannot read the release identity from shared/Version.swift" >&2; exit 2; }
 cli_sources=()
 for file in "$repo"/cli/*.swift; do cli_sources+=("$file"); done
 shared_sources=()
@@ -40,7 +43,7 @@ export CLANG_MODULE_CACHE_PATH="$cache/modules"
 /usr/bin/iconutil -c icns "$cache/claudefont.iconset" -o "$app/Contents/Resources/ccskin.icns"
 cp "$repo/gui/setup-test-copy.sh" "$repo/gui/remove-test-copy.sh" "$repo/LICENSE" "$repo/NOTICE" "$app/Contents/Resources/"
 cp "$repo/gui/Resources/mods-catalog.json" "$repo/gui/Resources/mods-statistics.json" "$repo/gui/Resources/mods-sources-NOTICE.txt" "$app/Contents/Resources/"
-cat > "$app/Contents/Info.plist" <<'PLIST'
+cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -48,8 +51,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>CC#Skin</string>
 <key>CFBundleDisplayName</key><string>CC#Skin</string>
 <key>CFBundleExecutable</key><string>CCSkin</string>
-<key>CFBundleShortVersionString</key><string>1.2.0</string>
-<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$build</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>ccskin</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>

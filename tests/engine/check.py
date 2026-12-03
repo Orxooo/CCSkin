@@ -7,12 +7,14 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+VERSION = re.findall(r'static let version = "([^"]+)"', (ROOT/'shared/Version.swift').read_text())[0]
 CACHE = Path(os.environ.get('CLAUDEFONT_TEST_CACHE', str(Path.home()/'Library/Caches/claudefont/engine-tests')))
 CACHE.mkdir(parents=True, exist_ok=True)
 BINARY = Path(os.environ.get('CLAUDEFONT_TEST_BIN', str(CACHE/'claudefont')))
@@ -123,7 +125,7 @@ int main(int argc,char **argv) {
     initial=status()
     if initial['state']!='clean' or not initial['canApply']: print('Initial status:',json.dumps(initial),flush=True)
     check('valid signed fixture and directory link accepted',initial['state']=='clean' and initial['canApply'])
-    check('CLI version identity',subprocess.check_output([str(BINARY),'--version'],text=True).strip()=='claudefont 1.2.0')
+    check('CLI version identity',subprocess.check_output([str(BINARY),'--version'],text=True).strip()=='claudefont '+VERSION)
     run('doctor','--json');check('access probe leaves original bundle intact',snapshot(app)==original)
     # Claude 3.x ships terminal props outside ASAR. Exercise the actual staged
     # install/restore path with both the loading placeholder and live terminal.
