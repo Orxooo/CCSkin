@@ -2,6 +2,12 @@
 
 [简体中文](CHANGELOG.md) · [Latest release](https://github.com/Orxooo/CCSkin/releases/latest)
 
+## [1.2.2](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.2) · 2026-12-03
+
+- Fix building the source with Xcode 26: the long string concatenation behind each Mods row footnote exceeded the type-checker limit. The footnote is now built in parts, with unchanged text.
+- GitHub Actions builds the client on the macos-26 runner (default Xcode 26.6) and runs the engine, framework integrity, theme, style generation and Mods checks. Startup checks now run locally only.
+- The injected script is unchanged from 1.2.1. Upgrading from 1.2.1 needs no reapply; when upgrading from an earlier version, apply again when prompted.
+
 ## [1.2.1](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.1) · 2026-12-03
 
 - The injected script handles only newly added nodes instead of rescanning the page and toggling its stylesheet on every change. On a synthetic page with about 39,000 elements, the extra cost per streamed update fell from about 11.9 ms to 0.16 ms. Targets with an earlier script show pending changes; apply again to update them.

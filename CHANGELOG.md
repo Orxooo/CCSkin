@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.en.md) · [下载最新版](https://github.com/Orxooo/CCSkin/releases/latest)
 
+## [1.2.2](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.2) · 2026-12-03
+
+- 修复源码在 Xcode 26 上无法编译的问题：Mods 列表脚注的长字符串拼接超出了类型推断时限，现改为分段生成，显示内容不变。
+- GitHub Actions 在 macos-26 runner（默认 Xcode 26.6）上构建客户端，并运行引擎、框架摘要、主题、样式生成与 Mods 检查；启动检查改为只在本地运行。
+- 注入脚本与 1.2.1 相同。从 1.2.1 升级无需重新应用设置；从更早版本升级时，按提示重新应用一次。
+
 ## [1.2.1](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.1) · 2026-12-03
 
 - 注入脚本只处理新增节点，不再在每次页面变化时重新扫描整页、反复停用样式表。合成页面约 3.9 万个元素时，流式输出每次更新的额外耗时从约 11.9 ms 降到约 0.16 ms。已应用旧版脚本的目标会显示为待应用，重新应用后生效。
