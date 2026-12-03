@@ -10,6 +10,8 @@ enum StyleCSS {
         "diff": "[data-diff], [data-diff-container]",
         "editor": ".cm-content, .cm-gutters"
     ]
+    // Attributes that can make an existing element start matching a zone selector.
+    static let zoneAttributes = ["class", "data-diff", "data-diff-container", "data-testid"]
 
     static func make(_ input: [String: Any]) throws -> String {
         let config = try StyleSchema.validated(StyleSchema.portable(input))
@@ -127,74 +129,113 @@ enum StyleCSS {
 enum RendererScript {
     static let marker = "/* claudefont-renderer-1 */"
     static func make(css: String) -> String {
+        func json(_ object: Any, _ fallback: String) -> String {
+            (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])).map { String(decoding: $0, as: UTF8.self) } ?? fallback
+        }
         let encoded = Data(css.utf8).base64EncodedString()
-        let selectorData = (try? JSONSerialization.data(withJSONObject: StyleCSS.zones, options: [.sortedKeys])) ?? Data("{}".utf8)
-        let selectors = String(decoding: selectorData, as: UTF8.self)
-        return "\n" + marker + "\n" + #"""
+        // The leading semicolon keeps the payload a separate statement whatever the preload ends with.
+        return "\n" + marker + "\n;" + #"""
         (() => {
           if (typeof document === 'undefined') return;
           const sheet = new TextDecoder().decode(Uint8Array.from(atob('__ENCODED__'), character => character.charCodeAt(0)));
-          const selectors = __SELECTORS__;
-          const roots = new WeakSet();
+          const zones = Object.entries(__SELECTORS__);
+          const roots = new WeakSet(), placed = new WeakMap(), sheets = new Set();
+          const dirty = new Set(), added = new Set(), changed = new Set();
           let queued = false;
-          const update = () => {
-            queued = false;
-            const visit = root => {
-              const container = root === document ? document.head : root;
-              if (!container) return;
-              let style = container.querySelector('style[data-claudefont-sheet]');
+          const nested = element => element.tagName === 'CODE' && element.closest('pre');
+          const containerOf = root => root === document ? document.head : root;
+          // Keep one stylesheet last in each root so it follows the page's own styles.
+          const place = root => {
+            const container = containerOf(root);
+            if (!container) return;
+            let style = placed.get(container);
+            if (!style || !container.contains(style)) {
+              style = container.querySelector('style[data-claudefont-sheet]');
               if (!style) {
                 style = document.createElement('style');
                 style.setAttribute('data-claudefont-sheet', '1');
                 style.textContent = sheet;
                 container.append(style);
-              } else if (style.parentNode === container && container.lastChild !== style) {
-                container.append(style);
               }
-              // Measure unstyled sizes, including nodes added below scaled ancestors.
-              if (style.sheet) style.sheet.disabled = true;
-              const remember = element => {
-                if (!element.style.getPropertyValue('--cf-natural-size')) {
-                  element.style.setProperty('--cf-natural-size', getComputedStyle(element).fontSize);
-                }
-              };
-              root.querySelectorAll('pre,code').forEach(element => {
-                if (element.tagName === 'CODE' && element.closest('pre')) return;
-                remember(element);
-                element.setAttribute('data-claudefont-mono', '1');
-              });
-              Object.entries(selectors).forEach(([zone, selector]) => {
-                root.querySelectorAll(selector).forEach(element => {
-                  if (zone === 'block' && element.tagName === 'CODE' && element.closest('pre')) return;
-                  remember(element);
-                  if (element.getAttribute('data-claudefont-zone') !== zone) element.setAttribute('data-claudefont-zone', zone);
-                });
-              });
-              root.querySelectorAll('*').forEach(element => { if (element.shadowRoot) visit(element.shadowRoot); });
-              if (style.sheet) style.sheet.disabled = false;
-              if (!roots.has(root)) {
-                roots.add(root);
-                new MutationObserver(() => {
-                  if (!queued) { queued = true; queueMicrotask(update); }
-                }).observe(root, { childList:true, subtree:true });
-              }
-            };
-            visit(document);
-          };
-          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', update, {once:true});
-          else update();
-          // attachShadow on an existing host does not emit a document mutation.
-          // Rediscover roots without remeasuring or restyling an unchanged document.
-          const findNewRoot = root => {
-            for (const element of root.querySelectorAll('*')) {
-              if (!element.shadowRoot) continue;
-              if (!roots.has(element.shadowRoot) || findNewRoot(element.shadowRoot)) return true;
+              placed.set(container, style);
+              sheets.add(style);
             }
-            return false;
+            if (style.parentNode === container && container.lastChild !== style) container.append(style);
           };
-          setInterval(() => { if (findNewRoot(document)) update(); }, 1000);
+          const inspect = (element, mono, zoned) => {
+            if (element.matches('pre,code') && !nested(element)) mono.add(element);
+            for (const [zone, selector] of zones) {
+              if (element.matches(selector) && !(zone === 'block' && nested(element))) zoned.set(element, zone);
+            }
+          };
+          // Only added subtrees are scanned, so streamed text never rescans the page.
+          const collect = (node, mono, zoned, hosts) => {
+            const within = selector => {
+              const found = Array.from(node.querySelectorAll(selector));
+              if (node.nodeType === 1 && node.matches(selector)) found.unshift(node);
+              return found;
+            };
+            within('pre,code').forEach(element => { if (!nested(element)) mono.add(element); });
+            for (const [zone, selector] of zones) {
+              within(selector).forEach(element => { if (!(zone === 'block' && nested(element))) zoned.set(element, zone); });
+            }
+            within('*').forEach(element => { if (element.shadowRoot && !roots.has(element.shadowRoot)) hosts.add(element); });
+          };
+          const mark = (mono, zoned) => {
+            const pending = [...new Set([...mono, ...zoned.keys()])].filter(element => !element.style.getPropertyValue('--cf-natural-size'));
+            if (pending.length) {
+              // Measure unstyled sizes with every sheet off, including nodes below scaled ancestors.
+              sheets.forEach(style => { if (!style.isConnected) sheets.delete(style); });
+              const active = [...sheets].filter(style => style.sheet && !style.sheet.disabled);
+              active.forEach(style => { style.sheet.disabled = true; });
+              const sizes = pending.map(element => getComputedStyle(element).fontSize);
+              active.forEach(style => { style.sheet.disabled = false; });
+              pending.forEach((element, index) => element.style.setProperty('--cf-natural-size', sizes[index]));
+            }
+            mono.forEach(element => { if (element.getAttribute('data-claudefont-mono') !== '1') element.setAttribute('data-claudefont-mono', '1'); });
+            zoned.forEach((zone, element) => { if (element.getAttribute('data-claudefont-zone') !== zone) element.setAttribute('data-claudefont-zone', zone); });
+          };
+          const attach = root => {
+            if (!root || roots.has(root) || !containerOf(root)) return;
+            roots.add(root);
+            new MutationObserver(records => {
+              for (const record of records) {
+                if (record.type === 'childList') record.addedNodes.forEach(node => { if (node.nodeType === 1) added.add(node); });
+                else changed.add(record.target);
+              }
+              dirty.add(root);
+              if (!queued) { queued = true; queueMicrotask(flush); }
+            }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: __ATTRIBUTES__ });
+            dirty.add(root);
+            added.add(root);
+          };
+          const flush = () => {
+            queued = false;
+            while (dirty.size || added.size || changed.size) {
+              const scopes = [...dirty], nodes = [...added], elements = [...changed];
+              dirty.clear(); added.clear(); changed.clear();
+              scopes.forEach(place);
+              const mono = new Set(), zoned = new Map(), hosts = new Set();
+              nodes.forEach(node => { if (node.isConnected) collect(node, mono, zoned, hosts); });
+              elements.forEach(element => { if (element.isConnected) inspect(element, mono, zoned); });
+              mark(mono, zoned);
+              hosts.forEach(host => attach(host.shadowRoot));
+            }
+          };
+          // attachShadow on an existing host emits no mutation, so look for new roots once a second.
+          const discover = root => {
+            for (const element of root.querySelectorAll('*')) {
+              const shadow = element.shadowRoot;
+              if (shadow) { if (roots.has(shadow)) discover(shadow); else attach(shadow); }
+            }
+          };
+          const start = () => { attach(document); flush(); };
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+          else start();
+          setInterval(() => { if (roots.has(document)) discover(document); else attach(document); flush(); }, 1000);
         })();
         """#.replacingOccurrences(of: "__ENCODED__", with: encoded)
-            .replacingOccurrences(of: "__SELECTORS__", with: selectors) + "\n"
+            .replacingOccurrences(of: "__SELECTORS__", with: json(StyleCSS.zones, "{}"))
+            .replacingOccurrences(of: "__ATTRIBUTES__", with: json(StyleCSS.zoneAttributes, "[]")) + "\n"
     }
 }

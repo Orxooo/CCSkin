@@ -445,7 +445,8 @@ final class FontEngine {
         do {
             guard exists(target.url) else { output["state"] = "missing"; return output }
             let state = try validate(), info = state.info, cfg = try settings()
-            _ = try StyleCSS.make(cfg)
+            // A payload from an earlier build counts as changed, so reapplying delivers the current script.
+            let payload = Data(RendererScript.make(css:try StyleCSS.make(cfg)).utf8)
             let source = String(decoding:state.preload,as:UTF8.self), own = source.contains(RendererScript.marker)
             output["version"] = info["CFBundleShortVersionString"] as? String ?? "unknown"
             let installed = try installation(), saved = try backups()
@@ -456,7 +457,7 @@ final class FontEngine {
             output["signOK"] = (try run("/usr/bin/codesign",["--verify","--deep","--strict",target.url.path])).status == 0
             output["integrityOK"] = true
             let desiredHash = digest(try jsonData(StyleSchema.portable(cfg)))
-            let matches = own && installed?.styleHash == desiredHash && installed?.archiveHash == digest(state.archive.rawHeader)
+            let matches = own && state.preload.suffix(payload.count) == payload && installed?.styleHash == desiredHash && installed?.archiveHash == digest(state.archive.rawHeader)
             let terminal = !(cfg["code_font_terminal"] as? String ?? "").isEmpty || StyleSchema.number(cfg,"code_scale_terminal") != 100
             let external = try TerminalResource.externalResources(target.resources)
             let adaptedExternal = external.count == 1 && external[0].text.contains(TerminalResource.externalMarker)
