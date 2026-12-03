@@ -14,7 +14,6 @@ struct ModsView: View {
     @State private var detail: ModListing?
     @Environment(\.colorScheme) private var scheme
     private let accent = Color(hex:0xA75E46)
-    private func l(_ cn: String, _ en: String) -> String { zh ? cn : en }
 
     var body: some View {
         VStack(alignment:.leading, spacing:20) {

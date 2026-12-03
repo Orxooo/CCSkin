@@ -46,11 +46,10 @@ enum Target: String, CaseIterable, Identifiable {
     case production, testCopy, custom
     var id: String { rawValue }
     var label: String {
-        let zh = Copy.shared.effective == .zh
         switch self {
-        case .production: return zh ? "正式 Claude" : "Main Claude"
-        case .testCopy: return zh ? "测试 Claude" : "Test Claude"
-        case .custom: return zh ? "所选应用" : "Selected app"
+        case .production: return l("正式 Claude", "Main Claude")
+        case .testCopy: return l("测试 Claude", "Test Claude")
+        case .custom: return l("所选应用", "Selected app")
         }
     }
 }
@@ -216,7 +215,7 @@ final class Model: ObservableObject {
             applyStyle(style); persistedSnapshot = StyleSchema.portable(style); configReadable = true
         } catch {
             configReadable = false
-            appendLog(Copy.shared.effective == .zh ? "配置无法读取，已保留原文件。\n" : "Configuration could not be read. The original file is preserved.\n")
+            appendLog(l("配置无法读取，已保留原文件。\n", "Configuration could not be read. The original file is preserved.\n"))
         }
     }
     func saveConfig() throws {
@@ -250,7 +249,7 @@ final class Model: ObservableObject {
                 state.canApply = response.canApply; state.settingsMatch = response.settingsMatch
                 state.state = response.state; state.reason = response.reason ?? ""
                 if response.state == "unsupported" {
-                    if state.reason.isEmpty { state.reason = Copy.shared.effective == .zh ? "目标结构不受支持。请查看诊断；如存在旧修改，请还原或重新安装目标应用。" : "Target structure is unsupported. Diagnose it; restore or reinstall the target if it contains earlier modifications." }
+                    if state.reason.isEmpty { state.reason = l("目标结构不受支持。请查看诊断；如存在旧修改，请还原或重新安装目标应用。", "Target structure is unsupported. Diagnose it; restore or reinstall the target if it contains earlier modifications.") }
                     self.appendLog(state.reason + "\n")
                 }
                 state.version = response.version; state.font = response.font ?? ""
@@ -265,7 +264,7 @@ final class Model: ObservableObject {
             } catch {
                 var failed = TargetStatus(loaded: true, missing: !self.exists(choice), helperOK: FileManager.default.isExecutableFile(atPath: self.helper.path))
                 failed.state = failed.missing ? "missing" : "unavailable"
-                failed.reason = Copy.shared.effective == .zh ? "无法读取工具返回的状态，请查看日志。" : "The tool response could not be read. Check the log."
+                failed.reason = l("无法读取工具返回的状态，请查看日志。", "The tool response could not be read. Check the log.")
                 self.statuses[choice] = failed
                 self.appendLog("Status could not be read: " + String(decoding: result.error, as: UTF8.self) + "\n")
             }
@@ -296,14 +295,13 @@ final class Model: ObservableObject {
     }
     func migratePrevious() {
         guard !busy else { return }
-        let zh = Copy.shared.effective == .zh
         let backup = NSOpenPanel(); backup.allowedContentTypes = [.applicationBundle]
         backup.canChooseDirectories = false; backup.allowsMultipleSelection = false
-        backup.message = zh ? "选择同版本的完整原版应用备份。当前应用会保持不变。" : "Choose the complete pristine app backup of the same version. The current app stays unchanged."
+        backup.message = l("选择同版本的完整原版应用备份。当前应用会保持不变。", "Choose the complete pristine app backup of the same version. The current app stays unchanged.")
         guard backup.runModal() == .OK, let original = backup.url else { return }
         let settings = NSOpenPanel(); settings.canChooseFiles = false; settings.canChooseDirectories = true
         settings.allowsMultipleSelection = false
-        settings.message = zh ? "选择之前的设置文件夹（包含 config.json，可选 themes.json）。原文件会保留。" : "Choose the previous settings folder containing config.json and optional themes.json. Original files are preserved."
+        settings.message = l("选择之前的设置文件夹（包含 config.json，可选 themes.json）。原文件会保留。", "Choose the previous settings folder containing config.json and optional themes.json. Original files are preserved.")
         guard settings.runModal() == .OK, let folder = settings.url else { return }
         var extra = ["--backup",original.path,"--settings",folder.appendingPathComponent("config.json").path]
         let themes = folder.appendingPathComponent("themes.json")
@@ -338,8 +336,8 @@ final class Model: ObservableObject {
     }
     func pruneBackups(_ choice: Target) {
         let alert = NSAlert(); alert.messageText = t("detail.prune", ["{n}": String(backupInfo[choice]?.prunable ?? 0)])
-        alert.informativeText = Copy.shared.effective == .zh ? "保留可还原的最新完整备份。" : "The latest restorable full backup is retained."
-        alert.addButton(withTitle: Copy.shared.effective == .zh ? "清理" : "Prune"); alert.addButton(withTitle: t("sheet.cancel"))
+        alert.informativeText = l("保留可还原的最新完整备份。", "The latest restorable full backup is retained.")
+        alert.addButton(withTitle: l("清理", "Prune")); alert.addButton(withTitle: t("sheet.cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         command("backups", extra: ["--prune"]) { [weak self] _ in self?.loadBackups(choice) }
     }

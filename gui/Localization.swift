@@ -22,6 +22,8 @@ func t(_ key: String, _ replacements: [String:String] = [:]) -> String {
     for (token, value) in replacements { result = result.replacingOccurrences(of: token, with: value) }
     return result
 }
+// Inline copy keeps both languages at the call site; shared strings live in the table above.
+func l(_ zh: String, _ en: String) -> String { Copy.shared.effective == .zh ? zh : en }
 private let localization: [String:(String,String)] = [
     "about.title": ("关于 CC#Skin", "About CC#Skin"),
     "about.version": ("版本 {v}", "Version {v}"),

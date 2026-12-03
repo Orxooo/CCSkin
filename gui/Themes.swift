@@ -29,16 +29,15 @@ extension Model {
         return d
     }
     var recommendedThemes: [ThemeDocument] {
-        let zh = Copy.shared.effective == .zh
         var reading = StyleSchema.defaults
         reading.merge(["body_line_height":1.8,"paragraph_spacing":20,"reading_width":680,"bg_color":"#F0EEE6","dark_theme":"warm"]) { _, new in new }
         var review = StyleSchema.defaults
         review.merge(["font_mono":"Menlo","code_line_height":1.6,"code_ligatures":"off","dark_theme":"graphite","code_scale_diff":110,"code_scale_editor":110]) { _, new in new }
         var large = StyleSchema.defaults
         large.merge(["scope":"both","font_latin":"Helvetica Neue","font_scale":125,"font_scale_latin":125,"font_scale_ui":125,"font_mono":"Menlo","font_mono_scale":125,"body_line_height":1.7,"reading_width":760]) { _, new in new }
-        return [ThemeDocument(name:zh ? "中文阅读" : "Chinese reading",settings:StyleSchema.portable(reading)),
-                ThemeDocument(name:zh ? "代码审查" : "Code review",settings:StyleSchema.portable(review)),
-                ThemeDocument(name:zh ? "大字模式" : "Large type",settings:StyleSchema.portable(large))]
+        return [ThemeDocument(name:l("中文阅读", "Chinese reading"),settings:StyleSchema.portable(reading)),
+                ThemeDocument(name:l("代码审查", "Code review"),settings:StyleSchema.portable(review)),
+                ThemeDocument(name:l("大字模式", "Large type"),settings:StyleSchema.portable(large))]
     }
     var appearanceValid: Bool { (try? StyleSchema.validateAppearance(appearance)) != nil }
     var missingStyleFonts: [String] {
@@ -66,7 +65,7 @@ extension Model {
         return URL(fileURLWithPath:config).deletingLastPathComponent().appendingPathComponent("themes.json")
     }
     private func message(_ zh: String, _ en: String, error: Bool = false) {
-        themeError = error; themeMessage = Copy.shared.effective == .zh ? zh : en
+        themeError = error; themeMessage = l(zh, en)
     }
     func loadThemes() {
         guard FileManager.default.fileExists(atPath:themeURL.path) else { return }
