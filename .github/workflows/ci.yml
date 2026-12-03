@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build client (ad-hoc signed)
+        run: CLAUDEFONT_SIGN_IDENTITY=- ./gui/build.sh
+      - name: Build CLI
+        run: ./cli/build.sh "$RUNNER_TEMP/claudefont"
+      - name: Engine fixtures
+        run: CLAUDEFONT_TEST_BIN="$RUNNER_TEMP/claudefont" python3 tests/engine/check.py
+      - name: Startup fixtures
+        run: CLAUDEFONT_TEST_BIN="$RUNNER_TEMP/claudefont" python3 tests/engine/startup.py
+      - name: Focused Swift checks
+        run: |
+          swiftc cli/Support.swift cli/FrameworkIntegrity.swift tests/check_framework_integrity.swift -o "$RUNNER_TEMP/integrity"
+          "$RUNNER_TEMP/integrity"
+          swiftc shared/Appearance.swift tests/check_themes.swift -o "$RUNNER_TEMP/themes"
+          "$RUNNER_TEMP/themes"
+          swiftc -swift-version 5 shared/Appearance.swift shared/StyleCSS.swift tests/style_checks.swift -o "$RUNNER_TEMP/style"
+          "$RUNNER_TEMP/style" "$RUNNER_TEMP/style-output"
+          swiftc -parse-as-library gui/ModsCore.swift tests/check_mods.swift -o "$RUNNER_TEMP/mods"
+          "$RUNNER_TEMP/mods"
+          swiftc -parse-as-library gui/ModsCore.swift tests/check_mods_catalog.swift -o "$RUNNER_TEMP/mods-catalog"
+          "$RUNNER_TEMP/mods-catalog"
