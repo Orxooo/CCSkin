@@ -58,7 +58,7 @@ trap cleanup EXIT
 original=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$staged/Contents/Info.plist")
 case "$original" in ''|*/*|*$'\n'*|ClaudefontTestLauncher) echo "Invalid runtime executable" >&2; exit 2;; esac
 [ -f "$staged/Contents/MacOS/$original" ] && [ ! -L "$staged/Contents/MacOS/$original" ] || { echo "Invalid runtime path" >&2; exit 2; }
-/usr/bin/codesign -d --entitlements :- "$staged" > "$work/entitlements.plist" 2>/dev/null
+/usr/bin/codesign -d --entitlements - --xml "$staged" > "$work/entitlements.plist" 2>/dev/null
 if [ "$identity" = "-" ] && [ -s "$work/entitlements.plist" ]; then
   # These claims require a certificate's team identity. Runtime/sandbox capabilities remain.
   for key in application-identifier com.apple.application-identifier com.apple.developer.team-identifier keychain-access-groups com.apple.security.application-groups; do

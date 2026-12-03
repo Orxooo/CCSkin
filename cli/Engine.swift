@@ -230,7 +230,7 @@ final class FontEngine {
         try require(!paths.contains(where:{ path in prefixes.contains(where:{ path.hasPrefix($0) }) }),"Close the selected Claude application before applying or restoring")
     }
     private func signed(_ app:URL, changedFramework:Bool = false) throws {
-        let ent = try run("/usr/bin/codesign",["-d","--entitlements",":-",app.path])
+        let ent = try run("/usr/bin/codesign",["-d","--entitlements","-","--xml",app.path])
         try require(ent.status == 0,"Cannot read original signing capabilities")
         var dictionary:[String:Any] = [:]
         if !ent.output.isEmpty { dictionary = try PropertyListSerialization.propertyList(from:ent.output,format:nil) as? [String:Any] ?? [:] }
