@@ -123,7 +123,7 @@ struct ModsView: View {
             }
             if entries.isEmpty { empty(l("没有匹配的 Mods", "No matching Mods")) }
             ForEach(Array(entries.prefix(visibleLimit))) { entry in
-                row(title:entry.name, detail:entry.description, footnote:sourceName(entry.sourceID) + " · " + categoryName(entry.categoryKey) + "\n" + metrics(entry) + "\n" + entry.author + " · " + entry.pluginID) {
+                row(title:entry.name, detail:entry.description, footnote:footnote(entry)) {
                     Button(l("查看详情", "Details")) { store.recordView(entry); detail = entry }
                     if let url = entry.sourceURL { Link(l("源码", "Source"),destination:url) }
                     if store.installed.contains(where: { $0.pluginID == entry.pluginID && $0.isUser }) {
@@ -177,6 +177,12 @@ struct ModsView: View {
         var text = stats.map { "★ \($0.stars) " + l("仓库 Stars", "repository Stars") } ?? l("仓库 Stars 暂无数据", "Repository Stars unavailable")
         if let date = stats?.pushedAt { text += " · " + l("仓库更新 ", "Pushed ") + date.formatted(date:.numeric,time:.omitted) }
         return text + " · " + l("本机浏览 ", "Local views ") + "\(store.views[entry.id,default:0])"
+    }
+    // One long `+` chain here exceeded the Xcode 26 type-checker limit.
+    private func footnote(_ entry: ModListing) -> String {
+        let origin: String = sourceName(entry.sourceID) + " · " + categoryName(entry.categoryKey)
+        let byline: String = entry.author + " · " + entry.pluginID
+        return [origin, metrics(entry), byline].joined(separator:"\n")
     }
     private func detailView(_ entry: ModListing) -> some View {
         VStack(alignment:.leading,spacing:16) {
