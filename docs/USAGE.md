@@ -26,7 +26,7 @@ V1.2.2 使用 Apple 开发证书签名，未经 Apple 公证。若 macOS 拦截�
 
 ## 备份与还原
 
-应用前会创建完整备份，失败时会尝试回滚。需要撤销修改时，退出 Claude，在「更多操作」中选择「还原应用」。还原需要匹配当前版本的完整原版备份；没有匹配备份时，请[重新安装官方 Claude](https://claude.ai/download)。
+首次应用前会创建完整的原版备份，之后重新应用和还原都从这份备份开始，失败时会尝试回滚。需要撤销修改时，退出 Claude，在「更多操作」中选择「还原应用」。还原需要匹配当前版本的完整原版备份；没有匹配备份时，请[重新安装官方 Claude](https://claude.ai/download)。在「日志」页「完整备份」的详情中，可以清理还原用不到的旧备份，例如其他 Claude 版本的原版备份。
 
 目标已有字体修改时，可在「概览」选择「接续已有修改」，提供同版本的完整原版 `.app` 备份，以及含 `config.json` 和可选 `themes.json` 的设置文件夹。核验通过后再应用。
 
@@ -84,7 +84,7 @@ Start with a test copy on first use. It uses a separate profile without copying 
 
 ### Backup and restoration
 
-A complete backup is created before applying, with attempted rollback on failure. To undo changes, quit Claude and choose **Restore app** in **More actions**. Restoration requires a complete pristine backup matching the current version. Without one, [reinstall official Claude](https://claude.ai/download).
+A complete pristine backup is created before the first apply. Later applies and restoration start from it, with attempted rollback on failure. To undo changes, quit Claude and choose **Restore app** in **More actions**. Restoration requires a complete pristine backup matching the current version. Without one, [reinstall official Claude](https://claude.ai/download). Pruning under **Full backups** in **Logs** removes old backups that restoration cannot use, such as originals of other Claude versions.
 
 For existing font modifications, choose **Continue previous changes** in **Overview**. Provide a complete pristine `.app` backup of the same version and a settings folder with `config.json` and optional `themes.json`. Apply after validation succeeds.
 

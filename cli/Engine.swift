@@ -390,8 +390,13 @@ final class FontEngine {
         if terminalRequested && external.isEmpty { replacements.merge(try TerminalResource.replacements(archive,settings:cfg,excluding:try archive.mainEntry())) { _, new in new } }
         let packed = try archive.replacing(replacements)
         let newArchive = try Archive(data:packed,unpacked:archive.unpacked)
-        let backup = try createBackup(info:current.info,pristine:!own && previous == nil)
-        if original == nil { original = backup }
+        // Only a clean target needs a copy. Reapplying starts from its existing pristine
+        // backup, and the transaction keeps the current app until startup succeeds.
+        let targetHash: String
+        if original == nil {
+            let backup = try createBackup(info:current.info,pristine:true)
+            original = backup; targetHash = backup.treeHash
+        } else { targetHash = try treeDigest(target.url) }
         let staged = target.url.deletingLastPathComponent().appendingPathComponent(".claudefont-stage-" + UUID().uuidString + ".app")
         defer { if exists(staged) { try? fm.removeItem(at:staged) } }
         try copyBundle(base,staged)
@@ -421,7 +426,7 @@ final class FontEngine {
         try PropertyListSerialization.data(fromPropertyList:info,format:.xml,options:0).write(to:stagedTarget.plist,options:.atomic)
         let changedFramework = try FrameworkIntegrity.update(staged,from:originalInfo,to:info)
         try signed(staged,changedFramework:changedFramework)
-        try require(try treeDigest(target.url) == backup.treeHash,"Target changed while preparing styles")
+        try require(try treeDigest(target.url) == targetHash,"Target changed while preparing styles")
         note("Backup verified. Applying renderer styles; original app is retained until startup succeeds")
         let installed = Installation(version:info["CFBundleShortVersionString"] as? String ?? "unknown",backupID:original!.id,styleHash:digest(try jsonData(StyleSchema.portable(cfg))),archiveHash:digest(newArchive.rawHeader),settings:StyleSchema.portable(cfg))
         try replace(with:staged,installationAfter:installed)
@@ -436,11 +441,11 @@ final class FontEngine {
         try require((installed?.version ?? migrated?.version) == info["CFBundleShortVersionString"] as? String,"Target version changed; refusing to replace it with an older backup")
         guard let backup = try backups().first(where:{$0.id == (installed?.backupID ?? migrated?.id) && $0.pristine}) else { throw EngineError("No original backup for this target version") }
         let source = try backupApp(backup)
-        let before = try createBackup(info:info,pristine:false)
+        let targetHash = try treeDigest(target.url)
         let staged = target.url.deletingLastPathComponent().appendingPathComponent(".claudefont-restore-" + UUID().uuidString + ".app")
         defer { if exists(staged) { try? fm.removeItem(at:staged) } }
         try copyBundle(source,staged)
-        try require(try treeDigest(target.url) == before.treeHash,"Target changed while preparing restoration")
+        try require(try treeDigest(target.url) == targetHash,"Target changed while preparing restoration")
         try replace(with:staged,installationAfter:nil)
         if exists(previousURL) { try fm.removeItem(at:previousURL) }
         note("Restored the complete original application and its signature")
@@ -498,11 +503,13 @@ final class FontEngine {
     }
     func backupReport(prune:Bool,purge:Bool) throws -> [String:Any] {
         let saved = try backups()
+        // Restoration only uses a pristine backup of the target's current version. Snapshots
+        // that earlier releases took before each reapply or restore are never read.
+        let version = (try? target.metadata())?["CFBundleShortVersionString"] as? String
         var retained = Set<String>(), versions = Set<String>()
-        for backup in saved where backup.pristine {
+        for backup in saved where backup.pristine && (version == nil || backup.version == version) {
             if versions.insert(backup.version).inserted { retained.insert(backup.id) }
         }
-        for backup in saved.filter({!$0.pristine}).prefix(2) { retained.insert(backup.id) }
         if let installed = try installation() { retained.insert(installed.backupID) }
         if let receipt = try previous() { retained.insert(receipt.backupID) }
         let removable = saved.filter { !retained.contains($0.id) }
