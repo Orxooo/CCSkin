@@ -68,6 +68,10 @@ python3 tests/engine/check.py
 
 推送到 `main` 或提交 Pull request 时，GitHub Actions 会在 `macos-26` 上以临时签名构建客户端，并运行引擎、框架摘要、主题、样式生成与 Mods 检查。启动检查 `tests/engine/startup.py` 依赖本机处理 dyld 拒绝的时序，只在本地运行。`tests/engine/check.py` 和 `startup.py` 默认把测试夹具放在 `~/Library/Caches/claudefont/engine-tests`，可用 `CLAUDEFONT_TEST_CACHE` 指定其他目录。版本号与构建号只在 `shared/Version.swift` 中修改。
 
+## 发布
+
+发行页上传 `CCSkin-macOS-arm64.zip`、源码 ZIP 和 `SHA256SUMS.txt`。安装包文件名不带版本号，README 的下载链接 `releases/latest/download/CCSkin-macOS-arm64.zip` 会始终指向最新版，所以发版时 README 和使用指南都无需修改。
+
 ## English
 
 Development requires Apple Silicon, macOS 26+, Xcode 26+ with its macOS SDK and configured command-line tools. GUI builds need a valid Apple Development or Developer ID Application identity in Keychain.
@@ -81,3 +85,5 @@ The bundled CLI supports status/diagnostics, apply/restore, backup management an
 Terminal resources can reside in `ion-dist` or `ion-dist.asar`. For Electron builds with an enabled native integrity digest, updates retain integrity validation and synchronize both archive hashes, the plist and the embedded digest. These targets require a local Apple signing certificate (selected automatically when unique, or via `CLAUDEFONT_TARGET_SIGN_IDENTITY`). The framework, its runtime dependencies and Claude Helpers are signed consistently, preserving Helper entitlements and library validation. Restore recovers the complete original bundle and vendor signatures.
 
 Pushes to `main` and pull requests run GitHub Actions on `macos-26`: an ad-hoc signed client build plus the engine, framework integrity, theme, style generation and Mods checks. Run `tests/engine/startup.py` locally; its dyld-rejection fixture depends on host crash-handling timing. `CLAUDEFONT_TEST_CACHE` relocates the fixtures used by `check.py` and `startup.py`. Change the version and build number only in `shared/Version.swift`.
+
+Releases upload `CCSkin-macOS-arm64.zip`, a source ZIP and `SHA256SUMS.txt`. The app ZIP name carries no version, so the README link `releases/latest/download/CCSkin-macOS-arm64.zip` always points to the newest release and neither the README nor the user guide changes per release.
