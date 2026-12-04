@@ -34,17 +34,20 @@ struct Archive {
                 try require(safeRelative(link) && (entries[link] != nil || directories.contains(link)), "Invalid ASAR link: \(name)")
                 var seen = Set([name]); var current = link
                 while let next = entries[current]?["link"] as? String { try require(seen.insert(current).inserted, "ASAR link cycle"); current = next }
-            } else {
-                let contents = try read(name)
+            } else if node["unpacked"] as? Bool == true {
                 // External resources may be signed after packing. Electron reads their
                 // filesystem bytes and skips the archive's pre-signing hash/size.
                 // Full bundle signature verification protects these unchanged files.
-                if node["unpacked"] as? Bool != true, let integrity = node["integrity"] {
-                    guard let i = integrity as? [String: Any], let block = i["blockSize"] as? NSNumber, CFGetTypeID(block) != CFBooleanGetTypeID(), let hashes = i["blocks"] as? [String], let hash = i["hash"] as? String else { throw EngineError("Malformed ASAR integrity: \(name)") }
-                    let size = block.intValue
-                    try require(i["algorithm"] as? String == "SHA256" && size > 0 && size <= 64 * 1024 * 1024 && Double(size) == block.doubleValue, "Unsupported ASAR integrity")
-                    try require(hash == digest(contents) && hashes == Self.blocks(contents, size: size), "ASAR integrity mismatch: \(name)")
-                }
+                _ = try read(name)
+            } else if let integrity = node["integrity"] {
+                guard let i = integrity as? [String: Any], let block = i["blockSize"] as? NSNumber, CFGetTypeID(block) != CFBooleanGetTypeID(), let hashes = i["blocks"] as? [String], let hash = i["hash"] as? String else { throw EngineError("Malformed ASAR integrity: \(name)") }
+                let size = block.intValue
+                try require(i["algorithm"] as? String == "SHA256" && size > 0 && size <= 64 * 1024 * 1024 && Double(size) == block.doubleValue, "Unsupported ASAR integrity")
+                // Hash the payload in place; a file within one block has the same whole-file hash.
+                let start = contentStart + Int(node["offset"] as! String)!
+                let contents = bytes[start..<(start + (node["size"] as! NSNumber).intValue)]
+                let blockHashes = Self.blocks(contents, size: size)
+                try require(hash == (contents.count <= size ? blockHashes[0] : digest(contents)) && hashes == blockHashes, "ASAR integrity mismatch: \(name)")
             }
         }
     }
@@ -151,7 +154,8 @@ struct Archive {
     }
     static func blocks(_ data: Data, size: Int) -> [String] {
         if data.isEmpty { return [digest(Data())] }
-        return stride(from: 0, to: data.count, by: size).map { digest(data.subdata(in: $0..<min($0 + size, data.count))) }
+        // Slices keep their parent's indices; hash each block without copying it.
+        return stride(from: data.startIndex, to: data.endIndex, by: size).map { digest(data[$0..<min($0 + size, data.endIndex)]) }
     }
     static func integrity(_ data: Data, block: Int) -> [String: Any] {
         ["algorithm": "SHA256", "hash": digest(data), "blockSize": block, "blocks": blocks(data, size: block)]

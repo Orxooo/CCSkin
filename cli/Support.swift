@@ -11,7 +11,13 @@ struct EngineError: Error, CustomStringConvertible {
 func require(_ condition: @autoclosure () throws -> Bool, _ message: String) throws {
     if try !condition() { throw EngineError(message) }
 }
-func digest(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
+private let hexDigits = Array("0123456789abcdef".utf8)
+// ASAR checks format tens of thousands of digests; String(format:) per byte dominated that cost.
+func digest(_ data: Data) -> String {
+    var hex = [UInt8](); hex.reserveCapacity(64)
+    for byte in SHA256.hash(data: data) { hex.append(hexDigits[Int(byte >> 4)]); hex.append(hexDigits[Int(byte & 15)]) }
+    return String(decoding: hex, as: UTF8.self)
+}
 func jsonData(_ object: Any) throws -> Data { try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]) }
 func jsonObject(_ data: Data) throws -> [String: Any] {
     guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw EngineError("Expected a JSON object") }; return object
