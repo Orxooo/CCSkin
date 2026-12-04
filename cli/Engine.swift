@@ -75,7 +75,12 @@ final class FontEngine {
         let lock = folder.appendingPathComponent("engine.lock")
         try noSymlink(lock,allowMissing:true)
         lockFD = open(lock.path,O_CREAT|O_RDWR|O_NOFOLLOW,0o600)
-        guard lockFD >= 0, flock(lockFD,LOCK_EX|LOCK_NB) == 0 else { throw EngineError("Another operation is using this target") }
+        // The client refreshes status in the background; wait for it rather than failing the next command.
+        let deadline = Date().addingTimeInterval(30)
+        while lockFD < 0 || flock(lockFD,LOCK_EX|LOCK_NB) != 0 {
+            guard lockFD >= 0, errno == EWOULDBLOCK, Date() < deadline else { throw EngineError("Another operation is using this target") }
+            usleep(100_000)
+        }
     }
     deinit { if lockFD >= 0 { flock(lockFD,LOCK_UN); close(lockFD) } }
     func note(_ text: String) {

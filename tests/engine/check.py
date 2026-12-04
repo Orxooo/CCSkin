@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Orxooo
 # SPDX-License-Identifier: GPL-3.0-only
 """Independent signed fixture tests. Never target an installed application."""
+import fcntl
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = re.findall(r'static let version = "([^"]+)"', (ROOT/'shared/Version.swift').read_text())[0]
@@ -127,6 +129,13 @@ int main(int argc,char **argv) {
     check('valid signed fixture and directory link accepted',initial['state']=='clean' and initial['canApply'])
     check('CLI version identity',subprocess.check_output([str(BINARY),'--version'],text=True).strip()=='claudefont '+VERSION)
     run('doctor','--json');check('access probe leaves original bundle intact',snapshot(app)==original)
+    # The client refreshes status in the background; a command started meanwhile waits for the lock.
+    with open(next((work/'state').rglob('engine.lock')),'r+') as held:
+        fcntl.flock(held,fcntl.LOCK_EX)
+        waiting=subprocess.Popen([str(BINARY),'status','--app',str(app),'--json'],env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        time.sleep(1);blocked=waiting.poll() is None
+    waited,_=waiting.communicate(timeout=60)
+    check('command waits for a held target lock',blocked and waiting.returncode==0 and json.loads(waited)['state']=='clean')
     # Claude 3.x ships terminal props outside ASAR. Exercise the actual staged
     # install/restore path with both the loading placeholder and live terminal.
     ion_app=work/'ExternalTerminal.app';shutil.copytree(app,ion_app,symlinks=True)
@@ -233,7 +242,6 @@ live:{componentName:"ShellTerminalChunk",fontFamily:y,fontSize:size()}}}
     run('uninstall','-y');check('missing current runtime restores full original bundle',snapshot(app)==original)
     # Kill this fixture operation during the isolated startup window, then recover.
     process=subprocess.Popen([str(BINARY),'install','--app',str(app),'-y'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    import time
     deadline=time.monotonic()+30
     while time.monotonic()<deadline and not list((work/'state').rglob('journal.json')) and process.poll() is None: time.sleep(.01)
     journals=list((work/'state').rglob('journal.json'))
