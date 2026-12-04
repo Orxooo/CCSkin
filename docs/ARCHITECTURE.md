@@ -30,7 +30,7 @@ macOS system tools. The project distributes neither Claude code nor font files.
 ## Applying settings
 
 1. Validate the application, resource structure and configuration.
-2. Preserve a complete backup and prepare a staged replacement.
+2. Keep a complete pristine backup (taken on the first apply) and prepare a staged replacement.
 3. Generate the renderer payload; update ASAR and recorded integrity.
 4. Re-sign the modified executable, retaining nested framework signatures.
 5. Start an isolated profile and require a persistent owned Electron renderer.

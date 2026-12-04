@@ -222,6 +222,16 @@ live:{componentName:"ShellTerminalChunk",fontFamily:y,fontSize:size()}}}
     check('applied status agrees with configuration',state['state']=='applied' and state['settingsMatch'])
     run('install','-y');check('reapply contains one injection',unpack(archive)[1]['.vite/build/mainView.js'].count(b'/* claudefont-renderer-1 */')==1)
     run('uninstall','-y');check('full byte/mode restoration',snapshot(app)==original and archive.read_bytes()==original_archive)
+    manifests=list((work/'state').rglob('manifest.json'))
+    check('reapply and restore keep only the original backup',len(manifests)==1)
+    # Earlier releases left a snapshot before each reapply/restore; Claude updates leave older originals.
+    record=json.loads(manifests[0].read_text())
+    for name,change in [('legacy-snapshot',{'pristine':False}),('older-original',{'version':'fixture-0'})]:
+        shutil.copytree(manifests[0].parent,manifests[0].parent.with_name(name),symlinks=True)
+        (manifests[0].parent.with_name(name)/'manifest.json').write_text(json.dumps(dict(record,id=name,**change)))
+    check('prune offers backups restoration cannot use',json.loads(run('backups','--json').stdout)['prunable']==2)
+    run('backups','--prune','-y')
+    check('prune keeps the current original',[json.loads(p.read_text())['id'] for p in (work/'state').rglob('manifest.json')]==[record['id']])
     check('unrelated extended attribute preserved',subprocess.check_output(['xattr','-p','org.orxooo.claudefont.fixture',str(app)],text=True).strip()=='retain-me')
     run('install','-y',code=1,extra={'CLAUDEFONT_FIXTURE_FAIL_PATCH':'1'})
     check('startup failure restores entire target',snapshot(app)==original and status()['state']=='clean')
@@ -237,7 +247,7 @@ live:{componentName:"ShellTerminalChunk",fontFamily:y,fontSize:size()}}}
     corrupted=bytearray(archive.read_bytes());corrupted[-1]^=1;archive.write_bytes(corrupted)
     check('damaged applied ASAR is reported unsupported',status()['state']=='unsupported')
     run('uninstall','-y');check('damaged applied resources restore from pristine backup',snapshot(app)==original)
-    run('backups','--purge','-y');check('corrupt-current snapshots can be purged after restoration',not list((work/'state').rglob('manifest.json')))
+    run('backups','--purge','-y');check('backups can be purged after restoration',not list((work/'state').rglob('manifest.json')))
     run('install','-y');(app/'Contents/MacOS/Fixture').unlink()
     run('uninstall','-y');check('missing current runtime restores full original bundle',snapshot(app)==original)
     # Kill this fixture operation during the isolated startup window, then recover.
