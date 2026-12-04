@@ -7,6 +7,8 @@ import Foundation
 enum TerminalResource {
     static let marker = "/* claudefont-terminal-1 */"
     static let externalMarker = "/* claudefont-terminal-props-1 */"
+    // ion-dist holds thousands of bundles; search raw bytes before decoding any text.
+    static let placeholder = Data("terminal-pane-placeholder".utf8)
     struct ExternalResource {
         let path: String
         let text: String
@@ -31,7 +33,9 @@ enum TerminalResource {
                 let node = archive.entries[path]!
                 guard node["link"] == nil, node["unpacked"] as? Bool != true,
                       (node["size"] as? Int ?? 0) <= 30_000_000 else { return nil }
-                let text = String(decoding:try archive.read(path),as:UTF8.self)
+                let bytes = try archive.read(path)
+                guard bytes.range(of:placeholder) != nil else { return nil }
+                let text = String(decoding:bytes,as:UTF8.self)
                 guard text.contains("terminal-pane-placeholder"), text.contains("ShellTerminalChunk") else { return nil }
                 let props = regex.matches(in:text,range:NSRange(text.startIndex...,in:text))
                 guard text.contains(externalMarker) || props.count == 2 else { return nil }
@@ -45,7 +49,8 @@ enum TerminalResource {
                 try noSymlink(file)
                 let attributes = try FileManager.default.attributesOfItem(atPath:file.path)
                 guard attributes[.type] as? FileAttributeType == .typeRegular,
-                      (attributes[.size] as? NSNumber)?.intValue ?? 0 <= 30_000_000 else { return nil }
+                      (attributes[.size] as? NSNumber)?.intValue ?? 0 <= 30_000_000,
+                      try Data(contentsOf:file,options:.mappedIfSafe).range(of:placeholder) != nil else { return nil }
                 let text = try String(contentsOf:file,encoding:.utf8)
                 guard text.contains("terminal-pane-placeholder"), text.contains("ShellTerminalChunk") else { return nil }
                 let props = regex.matches(in:text,range:NSRange(text.startIndex...,in:text))
