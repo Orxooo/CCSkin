@@ -37,8 +37,9 @@ for file in "$repo"/gui/*.swift; do
   gui_sources+=("$file")
 done
 export CLANG_MODULE_CACHE_PATH="$cache/modules"
-/usr/bin/xcrun swiftc -O -target arm64-apple-macos26.0 -module-cache-path "$cache/modules" "${shared_sources[@]}" "${cli_sources[@]}" -o "$app/Contents/Resources/claudefont"
-/usr/bin/xcrun swiftc -O -target arm64-apple-macos26.0 -parse-as-library -module-cache-path "$cache/modules" "${shared_sources[@]}" "${gui_sources[@]}" -o "$app/Contents/MacOS/CCSkin"
+jobs=$(/usr/sbin/sysctl -n hw.ncpu)
+/usr/bin/xcrun swiftc -O -j "$jobs" -target arm64-apple-macos26.0 -module-cache-path "$cache/modules" "${shared_sources[@]}" "${cli_sources[@]}" -o "$app/Contents/Resources/claudefont"
+/usr/bin/xcrun swiftc -O -j "$jobs" -target arm64-apple-macos26.0 -parse-as-library -module-cache-path "$cache/modules" "${shared_sources[@]}" "${gui_sources[@]}" -o "$app/Contents/MacOS/CCSkin"
 /usr/bin/xcrun swift -module-cache-path "$cache/modules" "$repo/gui/render-icon.swift" "$cache/claudefont.iconset"
 /usr/bin/iconutil -c icns "$cache/claudefont.iconset" -o "$app/Contents/Resources/ccskin.icns"
 cp "$repo/gui/setup-test-copy.sh" "$repo/gui/remove-test-copy.sh" "$repo/LICENSE" "$repo/NOTICE" "$app/Contents/Resources/"
