@@ -318,7 +318,7 @@ extension WorkspaceView {
         var options = choices.filter { seen.insert($0.family).inserted }
             .map { WorkspaceOption(value: $0.family, title: $0.localized ?? $0.family) }
         if !selected.isEmpty && !seen.contains(selected) {
-            options.insert(WorkspaceOption(value: selected, title: selected + l("（未安装）", " (not installed)")), at: 0)
+            options.insert(WorkspaceOption(value: selected, title: selected + (model.fontsLoaded ? l("（未安装）", " (not installed)") : "")), at: 0)
         }
         if let emptyTitle { options.insert(WorkspaceOption(value: "", title: emptyTitle), at: 0) }
         return options

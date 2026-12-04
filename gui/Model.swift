@@ -9,20 +9,21 @@ struct FontChoice: Identifiable {
     let localized: String?
     var id: String { family }
 }
+// CoreText only, so the scan can run off the main thread; it returns the same lists as NSFontManager.
 enum FontScanner {
     static func choices() -> (chinese: [FontChoice], latin: [FontChoice], mono: [FontChoice]) {
-        let all = NSFontManager.shared.availableFontFamilies.sorted().map { family in
-            FontChoice(family: family, localized: NSFontManager.shared.localizedName(forFamily: family, face: nil))
+        let families = (CTFontManagerCopyAvailableFontFamilyNames() as? [String] ?? []).sorted()
+        let all = families.map { family in
+            let descriptor = CTFontDescriptorCreateWithAttributes([kCTFontFamilyNameAttribute: family] as CFDictionary)
+            let font = CTFontCreateWithFontDescriptor(descriptor, 14, nil)
+            return FontChoice(family: family, localized: CTFontCopyLocalizedName(font, kCTFontFamilyNameKey, nil) as String?)
         }
         let chinese = all.filter {
             let f = CTFontCreateWithName($0.family as CFString, 14, nil)
             var character: UniChar = 0x4E2D; var glyph: CGGlyph = 0
             return CTFontGetGlyphsForCharacters(f, &character, &glyph, 1)
         }
-        let mono = all.filter { family in
-            guard let f = NSFont(name: family.family, size: 14) else { return false }
-            return f.isFixedPitch || NSFontManager.shared.traits(of: f).contains(.fixedPitchFontMask)
-        }
+        let mono = all.filter { CTFontGetSymbolicTraits(CTFontCreateWithName($0.family as CFString, 14, nil)).contains(.traitMonoSpace) }
         return (chinese, all, mono)
     }
 }
@@ -205,7 +206,16 @@ final class Model: ObservableObject {
     }
     func exists(_ choice: Target) -> Bool { FileManager.default.fileExists(atPath: appURL(choice).appendingPathComponent("Contents/Info.plist").path) }
     func displayPath(_ choice: Target) -> String { appURL(choice).path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
-    func loadFonts() { let scanned = FontScanner.choices(); fonts = scanned.chinese; latinFonts = scanned.latin; monoFonts = scanned.mono }
+    func loadFonts() {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let scanned = FontScanner.choices()
+            DispatchQueue.main.async {
+                self?.fonts = scanned.chinese; self?.latinFonts = scanned.latin; self?.monoFonts = scanned.mono
+            }
+        }
+    }
+    // Every installed family is a Latin choice, so an empty list means the scan has not finished.
+    var fontsLoaded: Bool { !latinFonts.isEmpty }
     func loadConfig() {
         guard FileManager.default.fileExists(atPath: configURL.path) else { return }
         do {

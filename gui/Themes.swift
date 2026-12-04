@@ -41,6 +41,7 @@ extension Model {
     }
     var appearanceValid: Bool { (try? StyleSchema.validateAppearance(appearance)) != nil }
     var missingStyleFonts: [String] {
+        guard fontsLoaded else { return [] }
         let installed = Set((fonts + latinFonts + monoFonts).map(\.family))
         let names = [fontFamily,fontLatin,fontMono] + codeSettings.values.map(\.font)
         return Array(Set(names.filter { !$0.isEmpty && !installed.contains($0) })).sorted()
