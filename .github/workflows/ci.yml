@@ -33,3 +33,5 @@ jobs:
           "$RUNNER_TEMP/mods"
           swiftc -parse-as-library gui/ModsCore.swift tests/check_mods_catalog.swift -o "$RUNNER_TEMP/mods-catalog"
           "$RUNNER_TEMP/mods-catalog"
+          swiftc -parse-as-library gui/ModsCore.swift gui/ModsStore.swift tests/check_mods_discovery.swift -o "$RUNNER_TEMP/mods-discovery"
+          "$RUNNER_TEMP/mods-discovery"
