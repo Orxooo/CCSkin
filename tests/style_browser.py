@@ -18,13 +18,13 @@ with (nullcontext(os.environ['CLAUDEFONT_STYLE_OUTPUT']) if os.environ.get('CLAU
                     str(ROOT/'shared/StyleCSS.swift'), str(ROOT/'tests/style_checks.swift'), '-o', str(binary)], check=True)
     subprocess.run([str(binary), str(target)], check=True)
     (target/'index.html').write_text('''<!doctype html><meta charset="utf-8"><title>claudefont independent renderer checks</title>
-<style>body{font-size:16px;color:#252B32}.font-claude-response{font-size:18px}pre{font-size:14px}code{font-size:inherit}.cds-root{--cds-page-bg:#faf9f5;--cds-surface-1:#f8f8f6;--cds-surface-3:white;--cds-surface-panel:white}
+<style>:root{--font-sans:system-ui,sans-serif;--cds-font-system:system-ui,sans-serif}body{font:16px var(--font-sans);color:#252B32}input{font-family:var(--font-sans)}body[data-font-state=signed-in],body[data-font-state=signed-in] input{font-family:var(--cds-font-system)}.font-claude-response{font-size:18px}pre{font-size:14px}code{font-size:inherit}.cds-root{--cds-page-bg:#faf9f5;--cds-surface-1:#f8f8f6;--cds-surface-3:white;--cds-surface-panel:white}
 .dframe-root{--df-sidebar-bg:#fafafa}.dframe-sidebar{--df-web-sidebar-bg:#fafafa;background:var(--df-web-sidebar-bg,var(--df-sidebar-bg))}
 #composer-surround{background:var(--cds-page-bg);box-shadow:0 0 0 32px var(--cds-page-bg)}
 #scroll-fade{background:linear-gradient(transparent,var(--epitaxy-transcript-surface,var(--cds-page-bg)))}
 #composer-card{background:var(--cds-surface-3)}
 </style>
-<main><section data-mode="dark"><div class="cds-root" id="nested-dark" style="--cds-page-bg:#202020;--cds-surface-panel:#242424;background:var(--cds-page-bg)"><div data-plugin-drawn id="nested-plugin" style="background:var(--cds-surface-panel)">Explicit dark panel</div></div></section><div class="cds-root" id="native-code"><div class="dframe-root"><aside class="dframe-sidebar" id="sidebar">Sidebar</aside></div><div id="mod-host" data-plugin-drawn></div><div id="scroll-fade">Fade</div><div id="composer-surround"><div id="composer-card">Input card</div></div></div><div class="font-claude-response" id="reply">Reading sample 中文<p>Paragraph</p></div>
+<main><section data-mode="dark"><div class="cds-root" id="nested-dark" style="--cds-page-bg:#202020;--cds-surface-panel:#242424;background:var(--cds-page-bg)"><div data-plugin-drawn id="nested-plugin" style="background:var(--cds-surface-panel)">Explicit dark panel</div></div></section><div class="cds-root" id="native-code"><div class="dframe-root"><aside class="dframe-sidebar" id="sidebar">Sidebar</aside></div><input id="font-input" placeholder="Write a prompt"><div id="mod-host" data-plugin-drawn></div><div id="scroll-fade">Fade</div><div id="composer-surround"><div id="composer-card">Input card</div></div></div><div class="font-claude-response" id="reply">Reading sample 中文<p>Paragraph</p></div>
 <pre id="block"><code>const answer = 42;</code></pre><div class="font-claude-response" id="inherited" style="font-size:18px"><pre style="font-size:inherit" id="initial-inherited">initial</pre></div><div id="late-shadow"></div><div id="shadow"></div><output id="result">running</output></main>
 <script>const modShadow=document.querySelector('#mod-host').attachShadow({mode:'open'});modShadow.innerHTML='<div data-engine-site><div id=mod-panel style="background-color:var(--cds-surface-panel);padding:16px"><div id=mod-header style="background:var(--cds-surface-1)">bash</div><pre><code><span style="color:rgb(0,128,0)">echo test</span></code></pre></div></div>';const shadow=document.querySelector('#shadow').attachShadow({mode:'open'});shadow.innerHTML='<pre id="inside" style="font-size:14px"><code>shadow example</code></pre>';</script>
 <script src="renderer.js"></script>
@@ -37,6 +37,13 @@ window.done=(async()=>{
  for(const [name,text] of [['CFHanBody','汉'],['CFHanUI','汉'],['CFLatinBody','Aa'],['CFLatinUI','Aa']]){
   try {const faces=await document.fonts.load('16px "'+name+'"',text);check(name+' actually loads',faces.length>0&&faces.every(f=>f.status==='loaded'));}
   catch {check(name+' actually loads',false);}
+ }
+ for(const state of ['signed-out','signed-in']){
+  document.body.dataset.fontState=state;
+  for(const selector of ['#sidebar','#font-input']){
+   const family=getComputedStyle(document.querySelector(selector)).fontFamily;
+   check(state+' '+selector+' uses the selected UI fonts',family.includes('CFHanUI')&&family.includes('CFLatinUI'));
+  }
  }
  check('reply scaling',Math.abs(parseFloat(getComputedStyle(document.querySelector('#reply')).fontSize)-19.8)<0.1);
  check('block scaling once',Math.abs(parseFloat(getComputedStyle(document.querySelector('#block')).fontSize)-17.5)<0.1);

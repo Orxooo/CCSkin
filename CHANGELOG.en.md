@@ -5,6 +5,7 @@
 ## [1.2.3](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.3) · 2026-12-10
 
 - Fix startup after applying settings to Claude 18.57950.2. The local signature omits the vendor’s associated-domains entitlement. Restoring Claude recovers its original signature and entitlements.
+- Apply the selected fonts to the sidebar, composer, and buttons after signing in to Claude. Reapply saved settings after updating from the earlier build.
 - Support Electron frameworks containing both arm64 and x86_64. Update the enabled ASAR digest in each architecture.
 - Load the font list in the background and queue operations that share a target. Use the Logs page to remove older backups that restoration no longer uses.
 

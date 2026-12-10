@@ -59,6 +59,9 @@ enum StyleCSS {
         }
         if !uiFaces.isEmpty {
             rules.append(":root{--font-anthropic-sans:\(stack(uiFaces,suffix:"anthropic-sans,system-ui,sans-serif")) !important;}")
+            let systemFallback = "ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,PingFang SC,PingFang TC,Hiragino Sans,Anthropic Ratio Fallback,Apple SD Gothic Neo,sans-serif"
+            let systemStack = stack(uiFaces,suffix:systemFallback)
+            rules.append(":root{--font-sans:\(systemStack) !important;--cds-font-system:\(systemStack) !important;}")
         }
         let prose = zones["reply"]!
         if string("mode") == "brute", !bodyFaces.isEmpty {
