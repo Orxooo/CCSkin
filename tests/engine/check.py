@@ -136,6 +136,23 @@ int main(int argc,char **argv) {
         time.sleep(1);blocked=waiting.poll() is None
     waited,_=waiting.communicate(timeout=60)
     check('command waits for a held target lock',blocked and waiting.returncode==0 and json.loads(waited)['state']=='clean')
+    domains_app=work/'AssociatedDomains.app';shutil.copytree(app,domains_app,symlinks=True)
+    domains_key='com.apple.developer.associated-domains'
+    retained_key='com.apple.security.network.client'
+    entitlements=work/'domains.plist'
+    entitlements.write_bytes(plistlib.dumps({domains_key:['applinks:example.com'],retained_key:True}))
+    subprocess.run(['codesign','--force','--sign','-','--entitlements',str(entitlements),str(domains_app)],
+                   check=True,stderr=subprocess.DEVNULL)
+    domains_original=snapshot(domains_app)
+    domains_state=work/'domains-state'
+    run('install','--app',str(domains_app),'-y',extra={'CLAUDEFONT_DATA_DIR':str(domains_state)})
+    applied_entitlements=plistlib.loads(subprocess.check_output(
+        ['codesign','-d','--entitlements','-','--xml',str(domains_app)],stderr=subprocess.DEVNULL))
+    check('locally signed Claude omits associated domains and retains other entitlements',
+          domains_key not in applied_entitlements and applied_entitlements.get(retained_key) is True)
+    domains_backups=domains_state/'targets'/sha(str(domains_app).encode())[:20]/'backups'
+    domains_backup=next(domains_backups.glob('*/Application.app'))
+    check('associated domains signature is preserved in the original backup',snapshot(domains_backup)==domains_original)
     # Claude 3.x ships terminal props outside ASAR. Exercise the actual staged
     # install/restore path with both the loading placeholder and live terminal.
     ion_app=work/'ExternalTerminal.app';shutil.copytree(app,ion_app,symlinks=True)

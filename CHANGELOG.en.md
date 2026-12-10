@@ -2,6 +2,12 @@
 
 [简体中文](CHANGELOG.md) · [Latest release](https://github.com/Orxooo/CCSkin/releases/latest)
 
+## [1.2.3](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.3) · 2026-12-10
+
+- Fix startup after applying settings to Claude 18.57950.2. The local signature omits the vendor’s associated-domains entitlement. Restoring Claude recovers its original signature and entitlements.
+- Support Electron frameworks containing both arm64 and x86_64. Update the enabled ASAR digest in each architecture.
+- Load the font list in the background and queue operations that share a target. Use the Logs page to remove older backups that restoration no longer uses.
+
 ## [1.2.2](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.2) · 2026-12-03
 
 - Fix building the source with Xcode 26: the long string concatenation behind each Mods row footnote exceeded the type-checker limit. The footnote is now built in parts, with unchanged text.

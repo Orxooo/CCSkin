@@ -244,6 +244,8 @@ final class FontEngine {
         if identity == "-" || changedFramework {
             for key in ["application-identifier","com.apple.application-identifier","com.apple.developer.team-identifier","keychain-access-groups","com.apple.security.application-groups"] { dictionary.removeValue(forKey:key) }
         }
+        // Anthropic's associated-domains authorization does not transfer to a local signature.
+        dictionary.removeValue(forKey:"com.apple.developer.associated-domains")
         // Only a framework whose embedded ASAR digest changed is re-signed.
         // Other nested components retain their vendor signatures.
         if changedFramework {

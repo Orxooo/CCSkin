@@ -59,6 +59,10 @@ original=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$staged/Conten
 case "$original" in ''|*/*|*$'\n'*|ClaudefontTestLauncher) echo "Invalid runtime executable" >&2; exit 2;; esac
 [ -f "$staged/Contents/MacOS/$original" ] && [ ! -L "$staged/Contents/MacOS/$original" ] || { echo "Invalid runtime path" >&2; exit 2; }
 /usr/bin/codesign -d --entitlements - --xml "$staged" > "$work/entitlements.plist" 2>/dev/null
+# The vendor's associated-domains authorization cannot transfer to the test copy.
+if [ -s "$work/entitlements.plist" ] && /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.associated-domains' "$work/entitlements.plist" >/dev/null 2>&1; then
+  /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.associated-domains' "$work/entitlements.plist"
+fi
 if [ "$identity" = "-" ] && [ -s "$work/entitlements.plist" ]; then
   # These claims require a certificate's team identity. Runtime/sandbox capabilities remain.
   for key in application-identifier com.apple.application-identifier com.apple.developer.team-identifier keychain-access-groups com.apple.security.application-groups; do

@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.en.md) · [下载最新版](https://github.com/Orxooo/CCSkin/releases/latest)
 
+## [1.2.3](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.3) · 2026-12-10
+
+- 修复 Claude 18.57950.2 应用设置后无法启动的问题。本地签名会移除原厂关联域名权限，完整还原会恢复原厂签名及其权限。
+- 支持同时包含 arm64 和 x86_64 的 Electron 框架，更新每个架构内已启用的 ASAR 摘要。
+- 字体列表在后台加载。目标正在处理其他操作时，状态检查和应用设置会等待。旧版备份可在「日志」页按还原用途清理。
+
 ## [1.2.2](https://github.com/Orxooo/CCSkin/releases/tag/v1.2.2) · 2026-12-03
 
 - 修复源码在 Xcode 26 上无法编译的问题：Mods 列表脚注的长字符串拼接超出了类型推断时限，现改为分段生成，显示内容不变。

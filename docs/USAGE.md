@@ -42,7 +42,7 @@ shasum -a 256 CCSkin-macOS-arm64.zip
 
 已记录的实际运行验证涵盖 Claude 2.19675.0 的启动与宋体显示。其他 Claude 版本、全部代码区域、Cowork / 虚拟机及账号网络功能尚未逐项验证；未知终端资源会拒绝适配。具体范围见[验证记录](VERIFICATION.md)。
 
-应用设置会重新签名 Claude，此后 Claude 自带的自动更新可能无法通过签名校验。需要更新 Claude 时，先退出 Claude 并在「更多操作」中选择「还原应用」，完成更新后重新检查兼容性，再应用已保存的设置。
+应用设置会重新签名 Claude，此后 Claude 自带的自动更新可能无法通过签名校验，部分通过网页打开 Claude 的链接也可能失效。需要更新 Claude 时，先退出 Claude 并在「更多操作」中选择「还原应用」，完成更新后重新检查兼容性，再应用已保存的设置。
 
 CC#Skin 发现新版本时会提示，更新需要手动下载替换。
 
@@ -100,7 +100,7 @@ For existing font modifications, choose **Continue previous changes** in **Overv
 
 Recorded runtime verification covers startup and Songti rendering on Claude 2.19675.0. Other Claude versions, all code regions, Cowork / virtual machines and account/network features have not been individually verified. Unrecognized terminal resources reject adaptation. See the [verification record](VERIFICATION.md) for the scope.
 
-Applying settings re-signs Claude, after which Claude's built-in updater may reject new versions during signature validation. To update Claude, quit it and choose **Restore app** in **More actions**; after the update, check compatibility before applying saved settings again.
+Applying settings re-signs Claude. Its built-in updater may then reject new versions, and some web links that open Claude may stop working. To update Claude, quit it and choose **Restore app** in **More actions**; after the update, check compatibility before applying saved settings again.
 
 CC#Skin notifies you about new releases; updates install manually.
 
